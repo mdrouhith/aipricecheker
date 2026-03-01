@@ -55,6 +55,7 @@
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
+        line-clamp: 2;
         overflow: hidden;
       }
       .chip {
@@ -214,6 +215,7 @@
             </div>
             <div class="mt-5 flex flex-wrap items-center gap-4">
               <button class="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 px-6 py-3 text-sm font-semibold text-slate-900" type="submit" data-bn="দাম চেক করুন" data-en="Check Price"></button>
+              <button id="refresh-btn" class="rounded-xl border border-slate-700/60 bg-slate-950/60 px-6 py-3 text-sm font-semibold text-slate-200 hover:border-cyan-400/40" type="button" data-bn="নতুন সার্চ" data-en="New Search"></button>
             </div>
           </form>
 
@@ -269,104 +271,239 @@
             <div class="glass rounded-2xl p-5">
               <div class="flex items-center justify-between">
                 <h3 class="text-sm font-semibold text-slate-200" data-bn="ভেরডিক্ট" data-en="Verdict"></h3>
-                <span class="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300">{{ ai_summary.verdict }}</span>
+                <span id="verdict-chip" class="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300">
+                  {% if ai_summary.verdict %}
+                    {{ ai_summary.verdict }}
+                  {% else %}
+                    <span class="text-slate-500">N/A</span>
+                  {% endif %}
+                </span>
               </div>
-              <p class="mt-2 text-sm text-slate-300" data-bn="{{ ai_summary.verdict_bangla }}" data-en="{{ ai_summary.verdict }}"></p>
+              <p class="mt-2 text-sm text-slate-300" data-bn="{{ ai_summary.verdict_bangla|default:'পর্যালোচনা পাওয়া যায়নি' }}" data-en="{{ ai_summary.verdict|default:'No verdict available' }}"></p>
               <div class="mt-4">
                 <div class="progress-track">
                   <div id="score-bar" class="progress-bar" data-score="{{ ai_summary.overprice_score|default:0 }}"></div>
                 </div>
                 <div class="mt-2 flex justify-between text-xs text-slate-400">
                   <span data-bn="Overprice Score" data-en="Overprice Score"></span>
-                  <span>{{ ai_summary.overprice_score }}/100</span>
+                  <span>{{ ai_summary.overprice_score|default:0 }}/100</span>
                 </div>
               </div>
               <div class="mt-4 grid gap-2 text-sm text-slate-300">
-                <div>Quoted: ৳{{ ai_summary.quoted_price }}</div>
-                <div>Fair: ৳{{ ai_summary.fair_price_min }} - ৳{{ ai_summary.fair_price_max }}</div>
-                <div>Overpay: ৳{{ ai_summary.overpaying_amount }}</div>
-                <div>Saveable: ৳{{ ai_summary.saveable_amount }}</div>
+                <div>Quoted: ৳{{ ai_summary.quoted_price|default:0 }}</div>
+                <div>Fair: ৳{{ ai_summary.fair_price_min|default:0 }} - ৳{{ ai_summary.fair_price_max|default:0 }}</div>
+                <div>Overpay: ৳{{ ai_summary.overpaying_amount|default:0 }}</div>
+                <div>Saveable: ৳{{ ai_summary.saveable_amount|default:0 }}</div>
               </div>
             </div>
             <div class="glass rounded-2xl p-5">
               <h3 class="text-sm font-semibold text-slate-200" data-bn="ব্যাখ্যা" data-en="Why"></h3>
-              <p class="mt-3 text-sm text-slate-300 clamp-2" data-bn="{{ ai_summary.ai_explanation_bangla|default:ai_summary.ai_explanation }}" data-en="{{ ai_summary.ai_explanation|default:ai_summary.ai_explanation_bangla }}"></p>
+              <p class="mt-3 text-sm text-slate-300 clamp-2" data-bn="{{ ai_summary.ai_explanation_bangla|default:'বিস্তারিত ব্যাখ্যা পাওয়া যায়নি' }}" data-en="{{ ai_summary.ai_explanation|default:'No detailed explanation available' }}"></p>
               <div class="mt-4 rounded-xl border border-slate-700/40 bg-slate-950/50 p-3 text-xs text-slate-400">
-                <span data-bn="Trend" data-en="Trend"></span>: {{ ai_summary.price_trend }} • <span data-bn="{{ ai_summary.best_time_to_buy }}" data-en="{{ ai_summary.best_time_to_buy }}"></span>
+                <span data-bn="Trend" data-en="Trend"></span>: {{ ai_summary.price_trend|default:'Unknown' }} • <span data-bn="{{ ai_summary.best_time_to_buy|default:'এখনই কিনুন' }}" data-en="{{ ai_summary.best_time_to_buy|default:'Buy now' }}"></span>
               </div>
               <div class="mt-4">
                 <h4 class="text-xs text-slate-400" data-bn="বায়ার চেকলিস্ট" data-en="Buyer Checklist"></h4>
-                <ul class="mt-2 space-y-1 text-sm text-slate-300">
-                  {% for item in ai_summary.buyer_checklist %}
-                    {% if forloop.counter <= 3 %}
-                      <li data-bn="• {{ item }}" data-en="• {{ item }}"></li>
-                    {% endif %}
-                  {% endfor %}
-                </ul>
+                {% if ai_summary.buyer_checklist %}
+                  <ul class="mt-2 space-y-1 text-sm text-slate-300">
+                    {% for item in ai_summary.buyer_checklist %}
+                      {% if forloop.counter <= 3 %}
+                        <li data-bn="• {{ item }}" data-en="• {{ item }}"></li>
+                      {% endif %}
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <p class="mt-2 text-xs text-slate-500 italic" data-bn="চেকলিস্ট পাওয়া যায়নি" data-en="No checklist available"></p>
+                {% endif %}
               </div>
             </div>
             <div class="glass rounded-2xl p-5">
               <div class="flex items-center justify-between">
                 <h3 class="text-sm font-semibold text-slate-200" data-bn="ফেক রিস্ক" data-en="Fake Risk"></h3>
-                <span id="risk-chip" class="chip" data-risk="{{ ai_summary.fake_risk.risk_level }}">{{ ai_summary.fake_risk.risk_level }}</span>
+                <span id="risk-chip" class="chip" data-risk="{{ ai_summary.fake_risk.risk_level|default:'UNKNOWN' }}">{{ ai_summary.fake_risk.risk_level|default:'UNKNOWN' }}</span>
               </div>
-              <p class="mt-2 text-sm text-slate-300">{{ ai_summary.fake_risk.probability }}%</p>
-              <p class="mt-2 text-xs text-slate-400 clamp-2" data-bn="{{ ai_summary.fake_risk.reason }}" data-en="{{ ai_summary.fake_risk.reason }}"></p>
+              <p class="mt-2 text-sm text-slate-300">{{ ai_summary.fake_risk.probability|default:0 }}%</p>
+              <p class="mt-2 text-xs text-slate-400 clamp-2" data-bn="{{ ai_summary.fake_risk.reason|default:'রিস্ক তথ্য পাওয়া যায়নি' }}" data-en="{{ ai_summary.fake_risk.reason|default:'Risk info unavailable' }}"></p>
               <div class="mt-4">
                 <h4 class="text-xs text-slate-400" data-bn="ইনস্পেকশন" data-en="Quick Checks"></h4>
-                <ul class="mt-2 space-y-1 text-sm text-slate-300">
-                  {% for item in ai_summary.fake_risk.inspection_checklist %}
-                    {% if forloop.counter <= 3 %}
-                      <li data-bn="• {{ item }}" data-en="• {{ item }}"></li>
-                    {% endif %}
-                  {% endfor %}
-                </ul>
+                {% if ai_summary.fake_risk.inspection_checklist %}
+                  <ul class="mt-2 space-y-1 text-sm text-slate-300">
+                    {% for item in ai_summary.fake_risk.inspection_checklist %}
+                      {% if forloop.counter <= 3 %}
+                        <li data-bn="• {{ item }}" data-en="• {{ item }}"></li>
+                      {% endif %}
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <p class="mt-2 text-xs text-slate-500 italic" data-bn="চেকপয়েন্ট নেই" data-en="No checkpoints"></p>
+                {% endif %}
               </div>
             </div>
           </div>
 
           <div class="mt-8 grid gap-6 lg:grid-cols-2">
-            <div class="glass rounded-2xl p-5">
-              <h3 class="text-sm font-semibold text-slate-200" data-bn="ভালো ডিলস" data-en="Better Deals"></h3>
-              <div class="mt-3 space-y-3">
-                {% for deal in ai_summary.better_deals %}
-                  <div class="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
-                    <div class="flex items-center justify-between text-sm text-slate-200">
-                      <span>{{ deal.store_name }}</span>
-                      <span>৳{{ deal.price }}</span>
+            <!-- Better Deals -->
+            <div class="glass rounded-2xl p-6 relative overflow-hidden">
+              <div class="absolute -top-10 -right-10 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl"></div>
+              <h3 class="text-base font-semibold text-slate-200 flex items-center gap-2 mb-4">
+                <span class="text-xl">💎</span>
+                <span data-bn="সেরা অফার" data-en="Premium Deals"></span>
+              </h3>
+              
+              <div class="space-y-4">
+                {% if ai_summary.better_deals %}
+                  {% for deal in ai_summary.better_deals %}
+                    <div class="group relative rounded-xl border border-slate-700/50 bg-slate-900/40 p-4 transition-all hover:border-cyan-500/30 hover:bg-slate-900/60">
+                      <!-- Header -->
+                      <div class="flex items-start justify-between">
+                        <div>
+                          <div class="flex items-center gap-2">
+                            <h4 class="font-medium text-slate-200">{{ deal.store_name }}</h4>
+                            {% if deal.is_official %}
+                              <span class="rounded-full bg-blue-500/20 px-2 py-0.5 text-[10px] font-medium text-blue-400 border border-blue-500/30" title="Official Store">✓ Official</span>
+                            {% endif %}
+                          </div>
+                          <div class="mt-1 text-2xl font-bold text-slate-100">৳{{ deal.price }}</div>
+                        </div>
+                        <div class="text-right">
+                          <div class="flex items-center gap-1 justify-end text-xs text-slate-400 mb-1">
+                            <span>Trust Score</span>
+                            <span class="font-mono text-cyan-400">{{ deal.trust_score|default:0 }}%</span>
+                          </div>
+                          <div class="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden ml-auto">
+                            <div class="h-full bg-gradient-to-r from-cyan-500 to-blue-500" style="width: {{ deal.trust_score|default:0 }}%"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Details -->
+                      <div class="mt-3 flex flex-wrap gap-2">
+                        {% if deal.has_warranty %}
+                          <span class="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1 text-xs text-emerald-400 border border-emerald-500/20">
+                            🛡️ {{ deal.warranty_duration|default:"Warranty" }}
+                          </span>
+                        {% endif %}
+                        <span class="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-400 border border-slate-700">
+                          📦 {{ deal.delivery_info|default:"Standard Delivery" }}
+                        </span>
+                      </div>
+
+                      <!-- Savings -->
+                      {% if deal.savings_vs_quoted > 0 %}
+                        <div class="mt-3 flex items-center justify-between border-t border-slate-800/50 pt-3">
+                          <div class="text-xs text-slate-400">Potential Savings</div>
+                          <div class="text-sm font-semibold text-emerald-400">+ ৳{{ deal.savings_vs_quoted }}</div>
+                        </div>
+                      {% endif %}
+                      
+                      <!-- Action -->
+                      <a href="https://www.google.com/search?q={{ deal.affiliate_search_query|default:deal.store_name|urlencode }}" target="_blank" class="absolute inset-0 z-10 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/50"></a>
                     </div>
-                    <div class="mt-1 text-xs text-slate-400">{{ deal.delivery_info }} • সেভ: ৳{{ deal.savings_vs_quoted }}</div>
-                  </div>
-                {% endfor %}
+                  {% endfor %}
+                {% else %}
+                   <div class="text-center py-8 text-slate-500 italic">
+                     <span class="text-2xl block mb-2">🔍</span>
+                     <span data-bn="এই মুহূর্তে ভালো কোনো ডিল পাওয়া যায়নি" data-en="No better deals found at the moment"></span>
+                   </div>
+                {% endif %}
               </div>
             </div>
-            <div class="glass rounded-2xl p-5">
-              <h3 class="text-sm font-semibold text-slate-200" data-bn="সিমিলার প্রোডাক্ট" data-en="Similar Products"></h3>
-              <div class="mt-3 space-y-3">
-                {% for item in ai_summary.similar_products %}
-                  <div class="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
-                    <div class="flex items-center justify-between text-sm text-slate-200">
-                      <span>{{ item.name }}</span>
-                      <span>৳{{ item.estimated_price }}</span>
+
+            <!-- Similar Products -->
+            <div class="glass rounded-2xl p-6 relative overflow-hidden">
+              <div class="absolute -top-10 -left-10 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl"></div>
+              <h3 class="text-base font-semibold text-slate-200 flex items-center gap-2 mb-4">
+                <span class="text-xl">💡</span>
+                <span data-bn="স্মার্ট বিকল্প" data-en="Smart Alternatives"></span>
+              </h3>
+
+              <div class="space-y-4">
+                {% if ai_summary.similar_products %}
+                  {% for item in ai_summary.similar_products %}
+                    <div class="rounded-xl border border-slate-700/50 bg-slate-900/40 p-4 transition hover:bg-slate-900/60">
+                      <div class="flex justify-between items-start mb-2">
+                        <div>
+                          {% if item.tag %}
+                            <span class="inline-block mb-1 text-[10px] font-bold tracking-wider uppercase text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/20">
+                              {{ item.tag }}
+                            </span>
+                          {% endif %}
+                          <h4 class="font-medium text-slate-200">{{ item.name }}</h4>
+                        </div>
+                        <div class="text-sm font-bold text-slate-300">৳{{ item.estimated_price }}</div>
+                      </div>
+                      
+                      <p class="text-xs text-slate-400 leading-relaxed border-l-2 border-purple-500/30 pl-3">
+                        {{ item.why_consider }}
+                      </p>
                     </div>
-                    <div class="mt-1 text-xs text-slate-400">{{ item.why_consider }}</div>
-                  </div>
-                {% endfor %}
+                  {% endfor %}
+                {% else %}
+                   <div class="text-center py-8 text-slate-500 italic">
+                     <span data-bn="বিকল্প প্রোডাক্ট পাওয়া যায়নি" data-en="No alternatives found"></span>
+                   </div>
+                {% endif %}
               </div>
             </div>
           </div>
 
-          <div class="mt-8 glass rounded-2xl p-5">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-semibold text-slate-200" data-bn="রিয়েল-টাইম মার্কেট লিংক" data-en="Real-time Market Links"></h3>
-              <span class="text-xs text-slate-400">{{ items|length }} items</span>
+          <div class="mt-8 glass rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-6">
+              <h3 class="text-base font-semibold text-slate-200 flex items-center gap-2">
+                <span class="text-xl">🛒</span>
+                <span data-bn="রিয়েল-টাইম মার্কেট" data-en="Real-time Market"></span>
+              </h3>
+              <span class="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-400 border border-slate-700">{{ items|length }} results</span>
             </div>
-            <div class="mt-4 grid gap-3 md:grid-cols-2">
+            
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {% for item in items %}
-                <a class="rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm text-slate-200 transition hover:border-cyan-400/40" href="{{ item.link }}" target="_blank">
-                  <div class="font-medium">{{ item.title }}</div>
-                  <div class="mt-1 text-xs text-slate-400">{{ item.source }} • {{ item.price }}</div>
-                </a>
+                <div class="group relative flex flex-col rounded-xl border border-slate-700/50 bg-slate-900/40 p-3 transition-all hover:-translate-y-1 hover:border-cyan-500/30 hover:bg-slate-900/60 hover:shadow-lg hover:shadow-cyan-500/10">
+                  <a href="{{ item.link|default:'#' }}" target="_blank" class="absolute inset-0 z-10 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/50"></a>
+                  
+                  <!-- Image -->
+                  <div class="relative mb-3 h-32 w-full overflow-hidden rounded-lg bg-slate-950">
+                    {% if item.image_url %}
+                      <img src="{{ item.image_url }}" alt="{{ item.title }}" class="h-full w-full object-contain transition duration-500 group-hover:scale-110">
+                    {% else %}
+                      <div class="flex h-full w-full items-center justify-center text-slate-700">
+                        <span class="text-3xl">📷</span>
+                      </div>
+                    {% endif %}
+                    
+                    <!-- Source Badge -->
+                    <div class="absolute bottom-2 left-2 rounded bg-black/60 px-2 py-1 text-[10px] font-medium text-white backdrop-blur-sm">
+                      {{ item.source }}
+                    </div>
+                  </div>
+
+                  <!-- Content -->
+                  <div class="flex flex-1 flex-col">
+                    <h4 class="line-clamp-2 text-sm font-medium text-slate-200 group-hover:text-cyan-400" title="{{ item.title }}">
+                      {{ item.title }}
+                    </h4>
+                    
+                    <div class="mt-auto pt-3">
+                      <div class="flex items-end justify-between">
+                        <div class="font-bold text-slate-100">{{ item.price }}</div>
+                        {% if item.rating %}
+                          <div class="flex items-center gap-1 text-[10px] text-amber-400">
+                            <span>★</span>
+                            <span>{{ item.rating }}</span>
+                            {% if item.reviews %}
+                              <span class="text-slate-500">({{ item.reviews }})</span>
+                            {% endif %}
+                          </div>
+                        {% endif %}
+                      </div>
+                      
+                      <div class="mt-3 flex items-center justify-center rounded-lg bg-slate-800 py-2 text-xs font-medium text-slate-300 transition group-hover:bg-cyan-500 group-hover:text-slate-900">
+                        <span data-bn="কিনুন" data-en="View Deal"></span>
+                        <span class="ml-1">↗</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               {% endfor %}
             </div>
           </div>
@@ -418,9 +555,41 @@
       const riskChip = document.getElementById("risk-chip");
       if (riskChip) {
         const level = (riskChip.dataset.risk || "").toUpperCase();
-        if (["LOW"].includes(level))              riskChip.classList.add("chip-low");
-        if (["MEDIUM"].includes(level))           riskChip.classList.add("chip-medium");
-        if (["HIGH", "VERY HIGH"].includes(level)) riskChip.classList.add("chip-high");
+        if (["LOW"].includes(level)) {
+            riskChip.classList.add("chip-low");
+            riskChip.innerHTML = "✅ " + riskChip.innerHTML;
+        }
+        if (["MEDIUM"].includes(level)) {
+            riskChip.classList.add("chip-medium");
+            riskChip.innerHTML = "⚠️ " + riskChip.innerHTML;
+        }
+        if (["HIGH", "VERY HIGH"].includes(level)) {
+            riskChip.classList.add("chip-high");
+            riskChip.innerHTML = "🛑 " + riskChip.innerHTML;
+        }
+        if (level === "UNKNOWN" || level === "") {
+            riskChip.style.background = "rgba(148, 163, 184, 0.15)";
+            riskChip.style.color = "#94a3b8";
+            riskChip.innerHTML = "❓ " + (riskChip.innerHTML || "UNKNOWN");
+        }
+      }
+
+      /* ─── Verdict Chip ─── */
+      const verdictChip = document.getElementById("verdict-chip");
+      if (verdictChip) {
+        const text = (verdictChip.innerText || "").toUpperCase();
+        if (text.includes("FAIR")) {
+            verdictChip.style.background = "rgba(34, 197, 94, 0.15)";
+            verdictChip.style.color = "#4ade80";
+            verdictChip.innerText = "✅ " + verdictChip.innerText;
+        } else if (text.includes("HIGH") || text.includes("OVERPRICED")) {
+            verdictChip.style.background = "rgba(239, 68, 68, 0.15)";
+            verdictChip.style.color = "#f87171";
+            verdictChip.innerText = "💰 " + verdictChip.innerText;
+        } else {
+             verdictChip.style.background = "rgba(148, 163, 184, 0.15)";
+             verdictChip.style.color = "#94a3b8";
+        }
       }
 
       /* ─── Loading Progress ─── */
@@ -434,6 +603,7 @@
       const stepList        = document.getElementById("step-list");
       const ninjaIcon       = document.getElementById("ninja-icon");
       const funMsg          = document.getElementById("fun-msg");
+      const refreshBtn      = document.getElementById("refresh-btn");
 
       const STEPS = [
         { bn: "পণ্যের তথ্য সংগ্রহ করা হচ্ছে",     en: "Fetching product information",     emoji: "🔍" },
@@ -584,6 +754,11 @@
                 : "Your price report is almost ready! 🚀";
             }
           }, INTERVAL);
+        });
+      }
+      if (refreshBtn) {
+        refreshBtn.addEventListener("click", () => {
+          window.location.href = window.location.pathname;
         });
       }
 

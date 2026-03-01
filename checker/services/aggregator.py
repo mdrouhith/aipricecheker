@@ -20,6 +20,7 @@ def _normalize_products(items) -> List[Dict[str, Any]]:
                 "link": data.get("link") or "",
                 "rating": data.get("rating"),
                 "reviews": data.get("reviews"),
+                "image_url": data.get("image_url"),
             }
         )
     return normalized

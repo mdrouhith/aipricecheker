@@ -1,0 +1,160 @@
+PRD: PriceNinja AI (Next.js Frontend + Django REST Backend)
+
+1) সারাংশ
+PriceNinja AI হলো একটি প্রাইস অ্যানালাইসিস প্রোডাক্ট যেখানে ইউজার পণ্যের নাম, দেখা দাম, মার্কেট স্কোপ ও কন্ডিশন দিলে রিয়েল-টাইম সোর্স ডেটা থেকে ফেয়ার প্রাইস রেঞ্জ, ওভারপ্রাইস স্কোর, রিস্ক ও স্মার্ট রেকমেন্ডেশন পাওয়া যায়। ফ্রন্টএন্ড হবে Next.js SPA এবং ব্যাকএন্ড হবে Django REST API।
+
+2) লক্ষ্য
+- বাংলাদেশ ও গ্লোবাল মার্কেটে দ্রুত প্রাইস ভ্যালিডেশন
+- কনসিসটেন্ট ফেয়ার প্রাইস রেঞ্জ ও সেভিংস ইনসাইট
+- এক স্ক্রিনে সারাংশ, সোর্স লিংক ও চেকলিস্ট
+
+3) টার্গেট ইউজার
+- অনলাইন ক্রেতা যারা দাম যাচাই করতে চায়
+- বাংলাদেশি মার্কেট + গ্লোবাল মার্কেট তুলনা করা ক্রেতা
+
+4) সাকসেস মেট্রিকস
+- সার্চ সফলতা হার (%)
+- রেসপন্স টাইম (p50/p95)
+- সার্চ-টু-রেজাল্ট কনভারশন
+- রিটার্ন সার্চ রেট
+
+5) স্কোপ (এই ভ্যার্সন)
+ফ্রন্টএন্ড (Next.js SPA):
+- সিঙ্গেল পেজ সার্চ ফর্ম
+- লাইভ লোডিং অ্যানিমেশন
+- রেজাল্ট কার্ড (Verdict, Why, Fake Risk, Better Deals, Similar Products, Market Links)
+- বাংলা/ইংরেজি টগল
+- নতুন সার্চ (ফর্ম রিসেট)
+
+ব্যাকএন্ড (Django REST):
+- প্রাইস সার্চ API
+- সোর্স ফেচিং (SerpAPI/Serper)
+- প্রাইস নরমালাইজেশন ও ক্যালকুলেশন
+- AI সারাংশ (OpenRouter)
+- ক্যাশিং
+
+6) স্কোপের বাইরে
+- ইউজার অথেন্টিকেশন
+- পেমেন্ট/কনটেন্ট সাবস্ক্রিপশন
+- মাল্টি-পেজ ন্যাভিগেশন
+- মোবাইল অ্যাপ
+
+7) ইউজার ফ্লো
+1. ইউজার ফর্ম পূরণ করে সার্চ
+2. ফ্রন্টএন্ড API কল করে
+3. লোডিং UI দেখায়
+4. রেজাল্ট কার্ড রেন্ডার
+5. নতুন সার্চ বাটনে ক্লিক করলে ফর্ম রিসেট
+
+8) ফাংশনাল রিকোয়ারমেন্টস
+FR1: প্রোডাক্ট নাম, দেখা দাম, স্কোপ, কন্ডিশন ইনপুট
+FR2: স্কোপ অনুযায়ী বাংলাদেশ/গ্লোবাল/উভয় সোর্স ফেচ
+FR3: প্রাইস নরমালাইজেশন + BDT কনভার্সন
+FR4: ফেয়ার রেঞ্জ, ওভারপ্রাইস স্কোর ক্যালকুলেশন
+FR5: AI সারাংশ JSON রিটার্ন
+FR6: রিয়েল-টাইম মার্কেট লিংক লিস্ট
+FR7: বাংলা/ইংরেজি টেক্সট টগল
+FR8: API এরর/ডেটা না পেলে ইউজার-ফ্রেন্ডলি এরর
+
+9) নন-ফাংশনাল রিকোয়ারমেন্টস
+- পারফরম্যান্স: API প95 <= 4s (cache hit), <= 12s (cache miss)
+- রিলায়াবিলিটি: সোর্স ফেল হলে পার্শিয়াল ফলাফল দেখানো
+- সিকিউরিটি: সব API কী env এ, লগে এক্সপোজ নয়
+- অ্যাক্সেসিবিলিটি: রিডেবল কালার কনট্রাস্ট, কিবোর্ড ন্যাভ
+- লোকালাইজেশন: বাংলা/ইংরেজি স্ট্রিং
+
+10) API ডিজাইন (Django REST)
+Base URL: /api/v1
+
+POST /price-check
+Request JSON:
+{
+  "query": "iPhone 15 Pro",
+  "quoted_price": 150000,
+  "scope": "bangladesh|global|both",
+  "condition": "new|used",
+  "language": "bn|en"
+}
+
+Response JSON:
+{
+  "items": [
+    {
+      "title": "",
+      "price": "",
+      "price_value": 0,
+      "currency": "BDT|USD|EUR|GBP",
+      "source": "",
+      "link": "",
+      "rating": 0,
+      "reviews": 0,
+      "price_bdt": 0
+    }
+  ],
+  "pricing": {
+    "fair_price_min_bdt": 0,
+    "fair_price_max_bdt": 0,
+    "overpay_bdt": 0,
+    "overprice_score": 0,
+    "rates_available": { "USD": 0, "EUR": 0, "GBP": 0 }
+  },
+  "ai_summary": {
+    "verdict": "",
+    "verdict_bangla": "",
+    "quoted_price": 0,
+    "fair_price_min": 0,
+    "fair_price_max": 0,
+    "overpaying_amount": 0,
+    "saveable_amount": 0,
+    "ai_explanation": "",
+    "ai_explanation_bangla": "",
+    "better_deals": [],
+    "fake_risk": { "probability": 0, "risk_level": "", "reason": "", "inspection_checklist": [] },
+    "price_trend": "",
+    "best_time_to_buy": "",
+    "buyer_checklist": []
+  },
+  "cheapest": { "title": "", "price_value": 0, "link": "" },
+  "source_errors": [],
+  "error": ""
+}
+
+11) ফ্রন্টএন্ড পেজ ও কম্পোনেন্টস
+- HomePage (single page)
+- SearchForm
+- LoadingSection
+- ResultCards (Verdict, Why, Fake Risk)
+- MarketLinks
+- LanguageToggle
+
+12) ডাটা সোর্স
+- SerpAPI (Google Shopping)
+- Serper (Google Search)
+- OpenRouter (AI summary)
+
+13) কনফিগারেশন
+Required env:
+- SERPAPI_API_KEY (optional)
+- SERPER_API_KEY (optional)
+- OPENROUTER_API_KEY (optional)
+- OPENROUTER_MODEL (optional)
+- USD_BDT_RATE, EUR_BDT_RATE, GBP_BDT_RATE (optional)
+
+14) ঝুঁকি
+- থার্ড-পার্টি API রেট লিমিট
+- AI আউটপুট স্কিমা মিসম্যাচ
+- সোর্স ডেটা অসম্পূর্ণ হলে কম নির্ভুল রেঞ্জ
+
+15) ভবিষ্যৎ এক্সটেনশন
+- Negotiation Script
+- Fake Detector
+- Profit Analyzer
+- Budget Planner
+- Bazar Price Insight
+
+16) অ্যাকসেপ্টেন্স ক্রাইটেরিয়া
+- সার্চ সাবমিটে রেজাল্ট কার্ড দেখায়
+- সোর্স ফেল হলে বন্ধুত্বপূর্ণ এরর দেখায়
+- বাংলা/ইংরেজি টগল কাজ করে
+- নতুন সার্চ বাটনে ফর্ম রিসেট হয়
+- API স্কিমা ও UI রেন্ডার কনসিসটেন্ট

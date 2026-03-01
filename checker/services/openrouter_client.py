@@ -44,6 +44,8 @@ def summarize_with_openrouter(
         "\"has_warranty\": true,"
         "\"warranty_duration\": \"\","
         "\"delivery_info\": \"\","
+        "\"trust_score\": 0,"
+        "\"trust_reason\": \"\","
         "\"affiliate_search_query\": \"\","
         "\"savings_vs_quoted\": 0"
         "}],"
@@ -66,11 +68,13 @@ def summarize_with_openrouter(
         "\"similar_products\": [{"
         "\"name\": \"\","
         "\"estimated_price\": 0,"
+        "\"tag\": \"Best Value|Upgrade|Alternative\","
         "\"why_consider\": \"\""
         "}]"
         "}"
         "If any field is unknown, estimate using provided results and pricing, but never leave fields empty. "
         "Always prioritize official warranty options and user safety. "
+        "Calculate trust_score (0-100) for better_deals based on seller reputation and warranty. "
         "Keep ai_explanation and ai_explanation_bangla within 2 short sentences. "
         "fake_risk.reason must be 1 short sentence. "
         "buyer_checklist and inspection_checklist must be 3 short items."
@@ -81,25 +85,32 @@ def summarize_with_openrouter(
         "pricing": pricing,
     }
 
-    response = requests.post(
-        "https://openrouter.ai/api/v1/chat/completions",
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        json={
-            "model": model,
-            "messages": [
-                {"role": "system", "content": prompt},
-                {"role": "user", "content": json.dumps(user_message)},
-            ],
-        },
-        timeout=20,
-    )
-    response.raise_for_status()
-    data = response.json()
-    content = data["choices"][0]["message"]["content"]
-    return _parse_json_output(content)
+    try:
+        response = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": prompt},
+                    {"role": "user", "content": json.dumps(user_message)},
+                ],
+            },
+            timeout=20,
+        )
+        response.raise_for_status()
+        data = response.json()
+        choices = data.get("choices") or []
+        message = choices[0].get("message") if choices else None
+        content = message.get("content") if isinstance(message, dict) else ""
+        if not content:
+            return {}
+        return _parse_json_output(content)
+    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
+        return {}
 
 
 def _parse_json_output(content: str) -> Dict[str, Any]:

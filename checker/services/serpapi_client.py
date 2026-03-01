@@ -16,6 +16,7 @@ class PriceItem:
     link: str
     rating: Optional[float]
     reviews: Optional[int]
+    image_url: Optional[str] = None
 
 
 def _parse_price_value(price_text: str) -> Optional[float]:
@@ -91,20 +92,27 @@ def _fetch_serpapi_results(query: str, scope: str) -> Tuple[List[PriceItem], Opt
             extracted_price = entry.get("extracted_price")
             price_value = extracted_price if isinstance(extracted_price, (int, float)) else _parse_price_value(price_text)
             currency = _detect_currency(price_text)
+            
+            link = entry.get("link")
+            if not link:
+                # Fallback to a search link if direct link is missing
+                link = f"https://www.google.com/search?q={title}"
+
             items.append(
                 PriceItem(
                     title=title,
                     price_text=price_text,
                     price_value=price_value,
                     currency=currency,
-                    source=entry.get("source") or "",
-                    link=entry.get("link") or "",
+                    source=entry.get("source") or "Google Shopping",
+                    link=link,
                     rating=entry.get("rating"),
                     reviews=entry.get("reviews"),
+                    image_url=entry.get("thumbnail"),
                 )
             )
         return items, None
-    except requests.RequestException:
+    except (requests.RequestException, ValueError):
         return [], "SERPAPI ডেটা পাওয়া যায়নি"
 
 
@@ -125,10 +133,14 @@ def _fetch_serper_results(query: str, scope: str) -> Tuple[List[PriceItem], List
         for entry in results:
             title = entry.get("title") or ""
             snippet = entry.get("snippet") or ""
-            link = entry.get("link") or ""
+            link = entry.get("link")
+            if not link:
+                link = f"https://www.google.com/search?q={title}"
+
             price_text = _extract_price_text(f"{title} {snippet}")
             price_value = _parse_price_value(price_text)
             currency = _detect_currency(price_text)
+            image_url = entry.get("imageUrl") or entry.get("thumbnail")
             items.append(
                 PriceItem(
                     title=title,
@@ -139,6 +151,7 @@ def _fetch_serper_results(query: str, scope: str) -> Tuple[List[PriceItem], List
                     link=link,
                     rating=None,
                     reviews=None,
+                    image_url=image_url,
                 )
             )
     return items, errors

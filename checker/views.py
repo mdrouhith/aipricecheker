@@ -7,6 +7,52 @@ from .models import SEOSettings
 from .services.aggregator import get_price_summary
 
 
+def _default_ai_summary():
+    return {
+        "verdict": "",
+        "verdict_bangla": "",
+        "quoted_price": 0,
+        "fair_price_min": 0,
+        "fair_price_max": 0,
+        "overpaying_amount": 0,
+        "saveable_amount": 0,
+        "ai_explanation": "",
+        "ai_explanation_bangla": "",
+        "better_deals": [],
+        "fake_risk": {
+            "probability": 0,
+            "risk_level": "",
+            "reason": "",
+            "inspection_checklist": [],
+        },
+        "grey_market": {
+            "is_grey_market": False,
+            "official_bd_available": False,
+            "risks": [],
+            "import_option_available": False,
+        },
+        "buyer_checklist": [],
+        "price_trend": "",
+        "best_time_to_buy": "",
+        "similar_products": [],
+    }
+
+
+def _merge_ai_summary(value):
+    base = _default_ai_summary()
+    if isinstance(value, dict):
+        base.update(value)
+        fake_risk = base.get("fake_risk") if isinstance(base.get("fake_risk"), dict) else {}
+        default_fake = _default_ai_summary()["fake_risk"]
+        default_fake.update(fake_risk)
+        base["fake_risk"] = default_fake
+        grey_market = base.get("grey_market") if isinstance(base.get("grey_market"), dict) else {}
+        default_grey = _default_ai_summary()["grey_market"]
+        default_grey.update(grey_market)
+        base["grey_market"] = default_grey
+    return base
+
+
 @require_http_methods(["GET", "POST"])
 def price_checker_view(request):
     context = {
@@ -57,6 +103,7 @@ def price_checker_view(request):
         except Exception:
             context["error"] = "ডেটা লোড করতে সমস্যা হয়েছে, আবার চেষ্টা করুন"
 
+    context["ai_summary"] = _merge_ai_summary(context.get("ai_summary"))
     return render(request, "checker/index.html", context)
 
 
